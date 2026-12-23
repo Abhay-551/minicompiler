@@ -1,0 +1,3 @@
+// Read one integer from live standard input.
+let x = input();
+print x * 2;

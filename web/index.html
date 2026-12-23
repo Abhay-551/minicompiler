@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniCompiler Playground</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">MiniCompiler</p>
+        <h1>Build once. Compile everywhere.</h1>
+      </div>
+      <div class="controls">
+        <label for="target">Target</label>
+        <select id="target"></select>
+        <button id="compile" type="button">Compile <kbd>Ctrl Enter</kbd></button>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <article class="panel">
+        <div class="panel-heading">
+          <span>Mini source</span>
+          <select id="example" aria-label="Load example">
+            <option value="">Load example...</option>
+            <option value="hello">Hello</option>
+            <option value="loop">Loop</option>
+            <option value="input">Input</option>
+            <option value="factorial">Factorial</option>
+          </select>
+        </div>
+        <textarea id="source" spellcheck="false">let x = 10;
+let y = 3;
+print x + y;
+print x / y;</textarea>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <span id="output-label">Generated Python</span>
+          <div class="actions">
+            <button id="copy" type="button">Copy</button>
+            <button id="download" type="button">Download</button>
+          </div>
+        </div>
+        <pre id="output" tabindex="0"></pre>
+      </article>
+    </section>
+
+    <footer>
+      <div id="status" class="status success">Ready</div>
+      <div class="debug-options">
+        <label><input id="show-tokens" type="checkbox"> Tokens</label>
+        <label><input id="show-ast" type="checkbox"> AST</label>
+      </div>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

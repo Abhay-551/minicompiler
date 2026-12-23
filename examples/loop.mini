@@ -1,0 +1,9 @@
+// countdown with a running total
+let x = 5;
+let total = 0;
+while (x > 0) {
+    total = total + x;
+    print x;
+    x = x - 1;
+}
+print total;
