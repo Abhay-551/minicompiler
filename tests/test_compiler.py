@@ -36,7 +36,7 @@ class LexerTests(unittest.TestCase):
 
     def test_comment_and_line_numbers(self):
         toks = tokenize("// hi\nx")
-        self.assertEqual(toks[0], ("ID", "x", 2))
+        self.assertEqual(toks[0][:3], ("ID", "x", 2))
 
     def test_bad_character(self):
         with self.assertRaises(CompileError):
@@ -63,6 +63,11 @@ class ProgramTests(unittest.TestCase):
     def test_c_style_division(self):
         self.assertEqual(run("print -7 / 2;"), ["-3"])
 
+    def test_runtime_division_by_zero(self):
+        code = compile_source("let x = 0; print 10 / x;", "python")
+        with self.assertRaises(ZeroDivisionError):
+            exec(compile(code, "<test>", "exec"), {})
+
     def test_comparison_prints_1_or_0(self):
         self.assertEqual(run("print 3 < 5; print 5 < 3;"), ["1", "0"])
 
@@ -76,16 +81,32 @@ class ProgramTests(unittest.TestCase):
         self.assertEqual(run("if (1 > 0) { }"), [])
 
     def test_factorial(self):
-        src = open(os.path.join(os.path.dirname(__file__), "..", "examples", "factorial.mini")).read()
+        with open(os.path.join(os.path.dirname(__file__), "..", "examples", "factorial.mini"), encoding="utf-8") as f:
+            src = f.read()
         self.assertEqual(run(src), ["720"])
 
     def test_fibonacci(self):
-        src = open(os.path.join(os.path.dirname(__file__), "..", "examples", "fibonacci.mini")).read()
+        with open(os.path.join(os.path.dirname(__file__), "..", "examples", "fibonacci.mini"), encoding="utf-8") as f:
+            src = f.read()
         self.assertEqual(run(src), "0 1 1 2 3 5 8 13 21 34".split())
 
     def test_primes(self):
-        src = open(os.path.join(os.path.dirname(__file__), "..", "examples", "primes.mini")).read()
+        with open(os.path.join(os.path.dirname(__file__), "..", "examples", "primes.mini"), encoding="utf-8") as f:
+            src = f.read()
         self.assertEqual(run(src), "2 3 5 7 11 13 17 19 23 29".split())
+
+    def test_block_scopes_allow_shadowing(self):
+        src = "let x = 1; if (1 > 0) { let x = 2; print x; } print x;"
+        self.assertEqual(run(src), ["2", "1"])
+
+    def test_constant_folding(self):
+        code = compile_source("print 2 + 3 * 4;", "python")
+        self.assertIn("print(14)", code)
+
+    def test_unreachable_if_elimination(self):
+        code = compile_source("if (0) { print 1; } else { print 2; }", "python")
+        self.assertNotIn("print(1)", code)
+        self.assertIn("print(2)", code)
 
 
 class ErrorTests(unittest.TestCase):
@@ -95,7 +116,7 @@ class ErrorTests(unittest.TestCase):
         self.assertIn(text, str(cm.exception))
 
     def test_undeclared(self):
-        self.assertError("let a = 5;\nprint b;", "Line 2")
+        self.assertError("let a = 5;\nprint b;", "<input>:2:")
 
     def test_assign_undeclared(self):
         self.assertError("x = 1;", "undeclared")

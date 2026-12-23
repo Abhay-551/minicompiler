@@ -64,13 +64,13 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             source = payload.get("source", "")
             target = payload.get("target", "python")
             include = payload.get("include", [])
-            code = compile_source(source, target)
+            code = compile_source(source, target, filename="<web>")
 
             response = {"code": code, "target": target}
             if "tokens" in include:
                 response["tokens"] = tokenize(source)
             if "ast" in include:
-                response["ast"] = repr(Parser(tokenize(source)).parse())
+                response["ast"] = repr(Parser(tokenize(source), filename="<input>").parse())
             self.send_json(200, response)
         except CompileError as error:
             self.send_json(400, {"error": str(error)})

@@ -9,6 +9,7 @@ from .codegen_javascript import generate_javascript
 from .codegen_typescript import generate_typescript
 from .codegen_php import generate_php
 from .errors import CompileError
+from .optimizer import optimize
 
 
 CODEGENS = {
@@ -24,14 +25,15 @@ CODEGENS = {
 SUPPORTED_TARGETS = tuple(CODEGENS)
 
 
-def compile_source(source, target="python"):
+def compile_source(source, target="python", filename="<input>"):
     """Full pipeline: source text -> target code (string)."""
     target = target.lower()
     if target not in CODEGENS:
         raise CompileError(
             f"Unsupported target '{target}'. Choose from: {', '.join(SUPPORTED_TARGETS)}"
         )
-    tokens = tokenize(source)
-    program = Parser(tokens).parse()
-    declared = check(program)
+    tokens = tokenize(source, filename=filename)
+    program = Parser(tokens, filename=filename).parse()
+    declared = check(program, filename=filename)
+    program = optimize(program)
     return CODEGENS[target](program, declared)

@@ -47,6 +47,13 @@ JavaScript dependencies and can compile Mini source to every supported target.
 
 Operators: + - * /  (integer division)   == != < > <= >=  (give 1 or 0)   unary -
 
+## Modern compiler features
+- Source diagnostics include filenames, line numbers, columns, and hints.
+- Lexical and semantic scopes support nested block shadowing.
+- Dynamic division by zero is guarded in every generated target.
+- Constant folding and compile-time removal of unreachable `if`/`while` branches.
+- Generated code uses unique internal names for shadowed variables.
+
 ## Project layout
     main.py                  command-line driver
     compiler/lexer.py        phase 1: text -> tokens

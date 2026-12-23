@@ -27,6 +27,7 @@ def generate_javascript(program):
         "let _inputIndex = 0;",
         "function _readInt() { return parseInt(_input[_inputIndex++], 10); }",
         "function _div(a, b) {",
+        "    if (b === 0) throw new Error(\"division by zero\");",
         "    const q = Math.trunc(a / b);",
         "    return q;",
         "}",

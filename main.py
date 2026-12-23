@@ -150,7 +150,7 @@ def interactive_session(target):
 
         source = "\n".join(lines)
         try:
-            code = compile_source(source, target)
+            code = compile_source(source, target, filename="<interactive>")
             if target == "c":
                 run_c(code)
             elif target == "cpp":
@@ -197,14 +197,14 @@ def main():
 
     try:
         if args.tokens:
-            for tok in tokenize(source):
+            for tok in tokenize(source, filename=args.file or "<input>"):
                 print(tok)
             return
         if args.ast:
-            pprint(Parser(tokenize(source)).parse())
+            pprint(Parser(tokenize(source, filename=args.file or "<input>"), filename=args.file or "<input>").parse())
             return
 
-        code = compile_source(source, args.target)
+        code = compile_source(source, args.target, filename=args.file or "<stdin>")
 
         if args.output:
             with open(args.output, "w", encoding="utf-8") as f:

@@ -13,6 +13,7 @@ class Num:
 class Var:
     name: str
     line: int
+    column: int = 0
 
 
 @dataclass
@@ -31,6 +32,7 @@ class BinOp:
     left: Any
     right: Any
     line: int = 0
+    column: int = 0
 
 
 # ---- statements
@@ -39,6 +41,7 @@ class Let:
     name: str
     expr: Any
     line: int
+    column: int = 0
 
 
 @dataclass
@@ -46,6 +49,7 @@ class Assign:
     name: str
     expr: Any
     line: int
+    column: int = 0
 
 
 @dataclass

@@ -5,6 +5,8 @@ COMPARE_OPS = ("==", "!=", "<", ">", "<=", ">=")
 
 # C-style integer division (truncates toward zero), so Python and C agree.
 DIV_HELPER = '''def _div(a, b):
+    if b == 0:
+        raise ZeroDivisionError("division by zero")
     q = abs(a) // abs(b)
     return q if (a < 0) == (b < 0) else -q
 '''

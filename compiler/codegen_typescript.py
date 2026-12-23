@@ -26,7 +26,10 @@ def generate_typescript(program):
         'const _input: string[] = fs.readFileSync(0, "utf8").trim().split(/\\s+/).filter(Boolean);',
         "let _inputIndex = 0;",
         "function _readInt(): number { return parseInt(_input[_inputIndex++], 10); }",
-        "function _div(a: number, b: number): number { return Math.trunc(a / b); }",
+        "function _div(a: number, b: number): number {",
+        "  if (b === 0) throw new Error(\"division by zero\");",
+        "  return Math.trunc(a / b);",
+        "}",
     ]
     def stmts(body, depth):
         pad = "  " * depth

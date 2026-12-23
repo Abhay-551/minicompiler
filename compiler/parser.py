@@ -21,23 +21,32 @@ COMPARE_OPS = ("==", "!=", "<", ">", "<=", ">=")
 
 
 class Parser:
-    def __init__(self, tokens):
+    def __init__(self, tokens, filename="<input>"):
         self.tokens = tokens
         self.pos = 0
+        self.filename = filename
 
     # ---- helpers
     def peek(self):
         return self.tokens[self.pos][0]
-    33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333
 
     def line(self):
         return self.tokens[self.pos][2]
 
+    def column(self):
+        return self.tokens[self.pos][3]
+
     def eat(self, kind):
-        k, text, line = self.tokens[self.pos]
+        k, text, line, column = self.tokens[self.pos]
         if k != kind:
             found = "end of file" if k == "EOF" else repr(text)
-            raise CompileError(f"Line {line}: expected {kind!r} but found {found}")
+            raise CompileError(
+                f"expected {kind!r} but found {found}",
+                filename=self.filename,
+                line=line,
+                column=column,
+                hint=f"Insert {kind!r} at this position.",
+            )
         self.pos += 1
         return text
 
@@ -61,18 +70,20 @@ class Parser:
 
         if kind == "let":
             self.eat("let")
+            name_column = self.column()
             name = self.eat("ID")
             self.eat("=")
             expr = self.expression()
             self.eat(";")
-            return Let(name, expr, line)
+            return Let(name, expr, line, name_column)
 
         if kind == "ID":
+            name_column = self.column()
             name = self.eat("ID")
             self.eat("=")
             expr = self.expression()
             self.eat(";")
-            return Assign(name, expr, line)
+            return Assign(name, expr, line, name_column)
 
         if kind == "print":
             self.eat("print")
@@ -100,7 +111,12 @@ class Parser:
             return While(cond, self.block(), line)
 
         found = "end of file" if kind == "EOF" else repr(self.tokens[self.pos][1])
-        raise CompileError(f"Line {line}: unexpected {found}, expected a statement")
+        raise CompileError(
+            f"unexpected {found}, expected a statement",
+            filename=self.filename,
+            line=line,
+            column=self.column(),
+        )
 
     def expression(self):
         left = self.arith()
@@ -131,7 +147,8 @@ class Parser:
         if kind == "NUM":
             return Num(int(self.eat("NUM")))
         if kind == "ID":
-            return Var(self.eat("ID"), line)
+            token_column = self.column()
+            return Var(self.eat("ID"), line, token_column)
         if kind == "(":
             self.eat("(")
             expr = self.expression()

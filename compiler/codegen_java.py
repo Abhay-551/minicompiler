@@ -13,6 +13,8 @@ def expr_to_java(e):
         return f"(-{expr_to_java(e.operand)})"
     if e.op in ("==", "!=", "<", ">", "<=", ">="):
         return f"(({expr_to_java(e.left)} {e.op} {expr_to_java(e.right)}) ? 1 : 0)"
+    if e.op == "/":
+        return f"_div({expr_to_java(e.left)}, {expr_to_java(e.right)})"
     return f"({expr_to_java(e.left)} {e.op} {expr_to_java(e.right)})"
 
 
@@ -26,6 +28,12 @@ def generate_java(program, declared):
         "",
         "    static int _readInt() {",
         "        return _scanner.nextInt();",
+        "    }",
+        "",
+        "    static int _div(int a, int b) {",
+        "        if (b == 0) throw new ArithmeticException(\"division by zero\");",
+        "        int q = Math.abs(a) / Math.abs(b);",
+        "        return ((a < 0) != (b < 0)) ? -q : q;",
         "    }",
         "",
         "    public static void main(String[] args) {",
