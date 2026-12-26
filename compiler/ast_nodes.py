@@ -10,6 +10,11 @@ class Num:
 
 
 @dataclass
+class Bool:
+    value: bool
+
+
+@dataclass
 class Var:
     name: str
     line: int
@@ -19,11 +24,21 @@ class Var:
 @dataclass
 class Neg:
     operand: Any
+    line: int = 0
+    column: int = 0
 
 
 @dataclass
 class Input:
     line: int
+
+
+@dataclass
+class Call:
+    name: str
+    arguments: List[Any]
+    line: int
+    column: int = 0
 
 
 @dataclass
@@ -42,6 +57,7 @@ class Let:
     expr: Any
     line: int
     column: int = 0
+    type_name: Optional[str] = None
 
 
 @dataclass
@@ -71,6 +87,36 @@ class While:
     cond: Any
     body: List[Any]
     line: int
+
+
+@dataclass
+class Return:
+    expr: Optional[Any]
+    line: int
+
+
+@dataclass
+class ExprStmt:
+    expr: Any
+    line: int
+
+
+@dataclass
+class Parameter:
+    name: str
+    type_name: str
+    line: int
+    column: int
+
+
+@dataclass
+class Function:
+    name: str
+    parameters: List[Parameter]
+    return_type: str
+    body: List[Any]
+    line: int
+    column: int
 
 
 @dataclass

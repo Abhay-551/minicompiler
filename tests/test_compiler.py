@@ -2,7 +2,10 @@
 import contextlib
 import io
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -10,6 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from compiler import compile_source, CompileError
 from compiler.lexer import tokenize
+from compiler.parser import Parser
+from compiler import compile_ir
 
 
 def run(src):
@@ -108,6 +113,88 @@ class ProgramTests(unittest.TestCase):
         self.assertNotIn("print(1)", code)
         self.assertIn("print(2)", code)
 
+    def test_recursive_typed_functions_and_booleans(self):
+        source = """
+fn factorial(n: int) -> int {
+  if (n <= 1) { return 1; }
+  else { return n * factorial(n - 1); }
+}
+fn is_even(n: int) -> bool {
+  if (n == 0) { return true; }
+  else { return is_odd(n - 1); }
+}
+fn is_odd(n: int) -> bool {
+  if (n == 0) { return false; }
+  else { return is_even(n - 1); }
+}
+let answer: int = factorial(5);
+let flag: bool = is_even(answer);
+print answer;
+print flag;
+"""
+        self.assertEqual(run(source), ["120", "1"])
+
+    def test_functions_are_emitted_for_each_backend(self):
+        source = "fn identity(x: int) -> int { return x; } print identity(3);"
+        for target in ("python", "c", "cpp", "java", "javascript", "typescript", "php"):
+            with self.subTest(target=target):
+                generated = compile_source(source, target)
+                self.assertIn("identity", generated)
+
+    def test_type_errors_for_function_calls(self):
+        with self.assertRaisesRegex(CompileError, "argument type mismatch"):
+            compile_source("fn f(x: bool) -> int { return 1; } print f(3);")
+
+    def test_typed_ir_has_function_and_symbol_types(self):
+        ir = compile_ir("fn inc(x: int) -> int { return x + 1; } let y: int = inc(2);")
+        self.assertEqual([function.name for function in ir.functions], ["inc"])
+        self.assertEqual(ir.types[("inc", "x")], "int")
+        self.assertIn("y", ir.globals)
+
+    def test_parser_recovers_multiple_syntax_errors(self):
+        parser = Parser(tokenize("let a = ;\nlet b = ;\nprint 3;"))
+        parser.parse(recover_errors=True)
+        self.assertEqual(len(parser.diagnostics), 2)
+
+    def test_diagnostics_include_source_excerpt(self):
+        with self.assertRaises(CompileError) as error:
+            compile_source("let x = 1;\nprint missing;", filename="sample.mini")
+        self.assertIn("sample.mini:2:", str(error.exception))
+        self.assertIn("print missing;", str(error.exception))
+        self.assertIn("^", str(error.exception))
+
+    def test_generated_c_recursive_function_runs(self):
+        compiler = shutil.which("gcc") or shutil.which("clang")
+        if compiler is None:
+            self.skipTest("C compiler is not installed")
+        source = "fn fact(n: int) -> int { if (n <= 1) { return 1; } else { return n * fact(n - 1); } } print fact(5);"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_path = os.path.join(temp_dir, "program.c")
+            executable_path = os.path.join(temp_dir, "program.exe" if os.name == "nt" else "program")
+            with open(source_path, "w", encoding="utf-8") as file:
+                file.write(compile_source(source, "c"))
+            compiled = subprocess.run([compiler, source_path, "-o", executable_path], capture_output=True, text=True)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr)
+            result = subprocess.run([executable_path], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), "120")
+
+    def test_generated_javascript_recursive_function_runs(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js is not installed")
+        source = "fn fact(n: int) -> int { if (n <= 1) { return 1; } else { return n * fact(n - 1); } } print fact(5);"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_path = os.path.join(temp_dir, "program.js")
+            with open(source_path, "w", encoding="utf-8") as file:
+                file.write(compile_source(source, "javascript"))
+            result = subprocess.run([node, source_path], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), "120")
+
+    def test_void_function_statement_call(self):
+        self.assertEqual(run("fn show() -> void { print 7; return; } show();"), ["7"])
+
 
 class ErrorTests(unittest.TestCase):
     def assertError(self, src, text):
@@ -178,6 +265,78 @@ class AdditionalTargetTests(unittest.TestCase):
     def test_unknown_target(self):
         with self.assertRaises(CompileError):
             compile_source("print 1;", "unknown")
+
+
+class BackendIntegrationTests(unittest.TestCase):
+    source = (
+        "fn fact(n: int) -> int { if (n <= 1) { return 1; } "
+        "else { return n * fact(n - 1); } } "
+        "fn truth() -> bool { return true; } "
+        "print fact(5); print truth();"
+    )
+
+    def test_available_generated_backends_execute(self):
+        ran = []
+        targets = {
+            "c": [shutil.which("gcc"), shutil.which("clang")],
+            "cpp": [shutil.which("g++"), shutil.which("clang++"), shutil.which("c++")],
+            "java": [shutil.which("javac"), shutil.which("java")],
+            "javascript": [shutil.which("node")],
+            "typescript": [shutil.which("tsx"), shutil.which("tsc"), shutil.which("node")],
+            "php": [shutil.which("php")],
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            for target, tools in targets.items():
+                if target == "java" and not all(tools):
+                    continue
+                if target == "typescript" and not tools[0] and not all(tools[1:]):
+                    continue
+                if target not in ("java", "typescript") and not any(tools):
+                    continue
+                ran.append(target)
+                extension = {
+                    "c": ".c", "cpp": ".cpp", "java": ".java",
+                    "javascript": ".js", "typescript": ".ts", "php": ".php",
+                }[target]
+                stem = "Main" if target == "java" else "program"
+                source_path = os.path.join(temp_dir, stem + extension)
+                with open(source_path, "w", encoding="utf-8") as file:
+                    file.write(compile_source(self.source, target))
+
+                if target == "c":
+                    executable = os.path.join(temp_dir, "program.exe" if os.name == "nt" else "program")
+                    built = subprocess.run([next(tool for tool in tools if tool), source_path, "-o", executable], capture_output=True, text=True)
+                    self.assertEqual(built.returncode, 0, built.stderr)
+                    command = [executable]
+                elif target == "cpp":
+                    executable = os.path.join(temp_dir, "program.exe" if os.name == "nt" else "program")
+                    built = subprocess.run([next(tool for tool in tools if tool), source_path, "-o", executable], capture_output=True, text=True)
+                    self.assertEqual(built.returncode, 0, built.stderr)
+                    command = [executable]
+                elif target == "java":
+                    built = subprocess.run([tools[0], source_path], cwd=temp_dir, capture_output=True, text=True)
+                    self.assertEqual(built.returncode, 0, built.stderr)
+                    command = [tools[1], "-cp", temp_dir, "Main"]
+                elif target == "javascript":
+                    command = [tools[0], source_path]
+                elif target == "typescript" and tools[0]:
+                    command = [tools[0], source_path]
+                elif target == "typescript":
+                    built = subprocess.run(
+                        [tools[1], "--target", "ES2020", "--module", "commonjs", "--skipLibCheck", source_path, "--outDir", temp_dir],
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(built.returncode, 0, built.stderr)
+                    command = [tools[2], os.path.join(temp_dir, "program.js")]
+                else:
+                    command = [tools[0], source_path]
+
+                result = subprocess.run(command, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, f"{target}: {result.stderr}")
+                self.assertEqual(result.stdout.strip().splitlines(), ["120", "1"], target)
+        if not ran:
+            self.skipTest("No optional target toolchain is installed")
 
 
 if __name__ == "__main__":

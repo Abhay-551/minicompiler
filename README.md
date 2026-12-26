@@ -32,20 +32,33 @@ JavaScript dependencies and can compile Mini source to every supported target.
     python main.py FILE -o out.py           save generated code
     python main.py FILE --tokens            show lexer output
     python main.py FILE --ast               show the parse tree
+    python main.py FILE --ir                show typed intermediate representation
+    python main.py FILE --check             check source and recover from syntax errors
 
 ## Run the tests
     python -m unittest discover tests -v
 
 ## The language
-    let x = 5;                    declare a variable (integers only)
+    let x = 5;                    declare and infer an int variable
     let x = input();               read an integer from live stdin
     x = x + 1;                    assign
     print x * 2;                  print an integer
+    let enabled: bool = true;
     if (x > 3) { ... } else { ... }
     while (x > 0) { ... }
     // comment
 
-Operators: + - * /  (integer division)   == != < > <= >=  (give 1 or 0)   unary -
+Typed functions and booleans:
+    fn factorial(n: int) -> int {
+      if (n <= 1) { return 1; }
+      else { return n * factorial(n - 1); }
+    }
+    fn is_ready(value: bool) -> bool { return value; }
+    let result: int = factorial(5);
+    print result;
+
+Types: int, bool, void (function return types). Boolean values are represented as 1/0.
+Operators: + - * / (integer division), == != < > <= >=, unary -
 
 ## Modern compiler features
 - Source diagnostics include filenames, line numbers, columns, and hints.
@@ -53,13 +66,24 @@ Operators: + - * /  (integer division)   == != < > <= >=  (give 1 or 0)   unary 
 - Dynamic division by zero is guarded in every generated target.
 - Constant folding and compile-time removal of unreachable `if`/`while` branches.
 - Generated code uses unique internal names for shadowed variables.
+- Typed functions support parameters, return values, mutual calls, and recursion.
+- `--check` reports recoverable syntax errors with source excerpts and carets.
+- `--ir` displays the typed backend-neutral representation.
+- The web playground has syntax highlighting and Code/Tokens/AST/IR tabs.
+
+## Development
+    python -m pip install -e ".[dev]"
+    ruff check compiler tests main.py web.py
+    mypy compiler
+    python -m unittest discover tests -v
 
 ## Project layout
     main.py                  command-line driver
     compiler/lexer.py        phase 1: text -> tokens
     compiler/parser.py       phase 2: tokens -> AST (grammar in docstring)
-    compiler/ast_nodes.py    AST node classes
-    compiler/checker.py      phase 3: semantic checks
+    compiler/ast_nodes.py    source AST node classes
+    compiler/checker.py      name and type analysis
+    compiler/ir.py           typed backend-neutral IR
     compiler/codegen_python.py  phase 4a: AST -> Python
     compiler/codegen_c.py       phase 4b: AST -> C
     compiler/codegen_cpp.py     phase 4c: AST -> C++

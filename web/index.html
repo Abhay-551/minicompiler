@@ -30,32 +30,40 @@
             <option value="loop">Loop</option>
             <option value="input">Input</option>
             <option value="factorial">Factorial</option>
+            <option value="functions">Recursive functions</option>
           </select>
         </div>
-        <textarea id="source" spellcheck="false">let x = 10;
+        <div class="editor">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="source" aria-label="Mini source code" spellcheck="false">let x = 10;
 let y = 3;
 print x + y;
 print x / y;</textarea>
+        </div>
       </article>
 
       <article class="panel">
         <div class="panel-heading">
-          <span id="output-label">Generated Python</span>
+          <div class="tabs" role="tablist" aria-label="Compiler output">
+            <button type="button" class="tab active" role="tab" aria-selected="true" data-view="code">Code</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-view="tokens">Tokens</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-view="ast">AST</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-view="ir">IR</button>
+          </div>
           <div class="actions">
             <button id="copy" type="button">Copy</button>
             <button id="download" type="button">Download</button>
           </div>
         </div>
         <pre id="output" tabindex="0"></pre>
+        <pre id="tokens-output" class="output-view" tabindex="0" hidden></pre>
+        <pre id="ast-output" class="output-view" tabindex="0" hidden></pre>
+        <pre id="ir-output" class="output-view" tabindex="0" hidden></pre>
       </article>
     </section>
 
     <footer>
       <div id="status" class="status success">Ready</div>
-      <div class="debug-options">
-        <label><input id="show-tokens" type="checkbox"> Tokens</label>
-        <label><input id="show-ast" type="checkbox"> AST</label>
-      </div>
     </footer>
   </main>
   <script src="/app.js"></script>

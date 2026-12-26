@@ -1,13 +1,16 @@
 """Phase 1 - Lexer: source text -> list of tokens.
 
-A token is a tuple: (kind, text, line)
+A token is a tuple: (kind, text, line, column)
   - keywords, operators and punctuation use their own text as kind ("let", "+", ";")
   - other kinds: "ID", "NUM", "EOF"
 """
 import re
 from .errors import CompileError
 
-KEYWORDS = {"let", "print", "if", "else", "while", "input"}
+KEYWORDS = {
+    "let", "print", "if", "else", "while", "input",
+    "fn", "return", "true", "false", "int", "bool", "void",
+}
 
 # Order matters: COMMENT before OP (so // is not two '/'),
 # two-character operators before one-character ones, MISMATCH last.
@@ -16,7 +19,7 @@ TOKEN_SPEC = [
     ("NUM",      r"\d+"),
     ("ID",       r"[A-Za-z_]\w*"),
     ("OP",       r"==|!=|<=|>=|[+\-*/<>=]"),
-    ("PUNCT",    r"[(){};]"),
+    ("PUNCT",    r"[(){};,:]"),
     ("NEWLINE",  r"\n"),
     ("SKIP",     r"[ \t\r]+"),
     ("MISMATCH", r"."),

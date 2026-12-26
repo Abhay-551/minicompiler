@@ -1,5 +1,8 @@
 """A small semantic-preserving AST optimization pass."""
-from .ast_nodes import Num, Var, Neg, Input, BinOp, Let, Assign, Print, If, While, Program
+from .ast_nodes import (
+    Num, Bool, Neg, BinOp, Let, Assign, Print, If, While,
+    Return, ExprStmt, Function,
+)
 
 
 def fold_expression(expr):
@@ -54,12 +57,22 @@ def optimize(program):
             elif isinstance(statement, Print):
                 statement.expr = optimize_expr(statement.expr)
                 result.append(statement)
+            elif isinstance(statement, Return):
+                if statement.expr is not None:
+                    statement.expr = optimize_expr(statement.expr)
+                result.append(statement)
+            elif isinstance(statement, ExprStmt):
+                statement.expr = optimize_expr(statement.expr)
+                result.append(statement)
+            elif isinstance(statement, Function):
+                statement.body = optimize_body(statement.body)
+                result.append(statement)
             elif isinstance(statement, If):
                 statement.cond = optimize_expr(statement.cond)
                 then_body = optimize_body(statement.then_body)
                 else_body = optimize_body(statement.else_body) if statement.else_body is not None else None
-                if isinstance(statement.cond, Num):
-                    result.extend(then_body if statement.cond.value != 0 else (else_body or []))
+                if isinstance(statement.cond, (Num, Bool)):
+                    result.extend(then_body if statement.cond.value else (else_body or []))
                     continue
                 statement.then_body = then_body
                 statement.else_body = else_body
@@ -67,7 +80,7 @@ def optimize(program):
             elif isinstance(statement, While):
                 statement.cond = optimize_expr(statement.cond)
                 statement.body = optimize_body(statement.body)
-                if isinstance(statement.cond, Num) and statement.cond.value == 0:
+                if isinstance(statement.cond, (Num, Bool)) and not statement.cond.value:
                     continue
                 result.append(statement)
         return result

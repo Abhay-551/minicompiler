@@ -1,14 +1,21 @@
 """TypeScript code generator."""
-from .ast_nodes import Num, Var, Neg, Input, BinOp, Let, Assign, Print, If, While
+from .ast_nodes import (
+    Num, Bool, Var, Neg, Input, Call, Let, Assign, Print,
+    If, While, Return, ExprStmt,
+)
 
 
 def expr_to_typescript(e):
     if isinstance(e, Num):
         return str(e.value)
+    if isinstance(e, Bool):
+        return "1" if e.value else "0"
     if isinstance(e, Input):
         return "_readInt()"
     if isinstance(e, Var):
         return e.name
+    if isinstance(e, Call):
+        return f"{e.name}({', '.join(expr_to_typescript(arg) for arg in e.arguments)})"
     if isinstance(e, Neg):
         return f"(-{expr_to_typescript(e.operand)})"
     left, right = expr_to_typescript(e.left), expr_to_typescript(e.right)
@@ -51,6 +58,16 @@ def generate_typescript(program):
                 lines.append(f"{pad}while ({expr_to_typescript(s.cond)}) {{")
                 stmts(s.body, depth + 1)
                 lines.append(f"{pad}}}")
+            elif isinstance(s, Return):
+                lines.append(f"{pad}return;" if s.expr is None else f"{pad}return {expr_to_typescript(s.expr)};")
+            elif isinstance(s, ExprStmt):
+                lines.append(f"{pad}{expr_to_typescript(s.expr)};")
 
+    for function in program.functions:
+        params = ", ".join(f"{name}: number" for name in function.parameter_names)
+        result_type = "void" if function.return_type == "void" else "number"
+        lines.append(f"function {function.name}({params}): {result_type} {{")
+        stmts(function.body, 1)
+        lines.append("}")
     stmts(program.body, 0)
     return "\n".join(lines) + "\n"

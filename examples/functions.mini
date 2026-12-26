@@ -1,0 +1,27 @@
+fn factorial(n: int) -> int {
+  if (n <= 1) {
+    return 1;
+  } else {
+    return n * factorial(n - 1);
+  }
+}
+
+fn is_even(n: int) -> bool {
+  if (n == 0) {
+    return true;
+  } else {
+    return is_odd(n - 1);
+  }
+}
+
+fn is_odd(n: int) -> bool {
+  if (n == 0) {
+    return false;
+  } else {
+    return is_even(n - 1);
+  }
+}
+
+let result: int = factorial(6);
+print result;
+print is_even(result);

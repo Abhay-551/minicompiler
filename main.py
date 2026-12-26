@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pprint import pprint
 
-from compiler import compile_source, CompileError
+from compiler import compile_source, compile_ir, CompileError
 from compiler.lexer import tokenize
 from compiler.parser import Parser
 
@@ -84,14 +84,12 @@ def run_external(code, target):
     if target == "javascript":
         command = shutil.which("node")
         suffix = ".js"
-        args = lambda path: [command, path]
         missing = "No Node.js runtime found"
     elif target == "typescript":
         tsx = shutil.which("tsx")
         if tsx:
             command = tsx
             suffix = ".ts"
-            args = lambda path: [command, path]
             missing = None
         else:
             tsc = shutil.which("tsc")
@@ -114,7 +112,6 @@ def run_external(code, target):
     else:
         command = shutil.which("php")
         suffix = ".php"
-        args = lambda path: [command, path]
         missing = "No PHP runtime found"
 
     if command is None:
@@ -125,7 +122,7 @@ def run_external(code, target):
         src = os.path.join(tmp, "out" + suffix)
         with open(src, "w", encoding="utf-8") as f:
             f.write(code)
-        subprocess.run(args(src))
+        subprocess.run([command, src])
 
 
 def interactive_session(target):
@@ -174,6 +171,8 @@ def main():
     ap.add_argument("-o", "--output", help="write generated code to this file")
     ap.add_argument("--tokens", action="store_true", help="print lexer output and stop")
     ap.add_argument("--ast", action="store_true", help="print the AST and stop")
+    ap.add_argument("--ir", action="store_true", help="print typed intermediate representation and stop")
+    ap.add_argument("--check", action="store_true", help="check the source and report recoverable syntax errors")
     args = ap.parse_args()
 
     if args.interactive:
@@ -203,6 +202,19 @@ def main():
         if args.ast:
             pprint(Parser(tokenize(source, filename=args.file or "<input>"), filename=args.file or "<input>").parse())
             return
+        if args.check:
+            parser = Parser(tokenize(source, filename=args.file or "<input>"), filename=args.file or "<stdin>")
+            parser.parse(recover_errors=True)
+            if parser.diagnostics:
+                for diagnostic in parser.diagnostics:
+                    print(diagnostic.attach_source(source))
+                sys.exit(1)
+            compile_ir(source, filename=args.file or "<stdin>")
+            print("No errors found.")
+            return
+        if args.ir:
+            pprint(compile_ir(source, filename=args.file or "<stdin>"))
+            return
 
         code = compile_source(source, args.target, filename=args.file or "<stdin>")
 
@@ -224,7 +236,7 @@ def main():
         elif not args.output:
             print(code)
     except CompileError as e:
-        print(f"Compile error: {e}")
+        print(f"Compile error: {e.attach_source(source)}")
         sys.exit(1)
 
 
