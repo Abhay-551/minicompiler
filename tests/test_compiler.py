@@ -253,7 +253,8 @@ class AdditionalTargetTests(unittest.TestCase):
 
     def test_typescript_output_shape(self):
         code = compile_source("let x = 1; print x;", "typescript")
-        self.assertIn('import * as fs from "fs"', code)
+        self.assertIn("declare const require:", code)
+        self.assertIn('const fs = require("fs");', code)
         self.assertIn("let x: number", code)
 
     def test_php_output_shape(self):
