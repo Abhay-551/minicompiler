@@ -48,14 +48,14 @@ def generate_typescript(program):
             elif isinstance(s, Print):
                 lines.append(f"{pad}console.log({expr_to_typescript(s.expr)});")
             elif isinstance(s, If):
-                lines.append(f"{pad}if ({expr_to_typescript(s.cond)}) {{")
+                lines.append(f"{pad}if (({expr_to_typescript(s.cond)}) !== 0) {{")
                 stmts(s.then_body, depth + 1)
                 if s.else_body is not None:
                     lines.append(f"{pad}}} else {{")
                     stmts(s.else_body, depth + 1)
                 lines.append(f"{pad}}}")
             elif isinstance(s, While):
-                lines.append(f"{pad}while ({expr_to_typescript(s.cond)}) {{")
+                lines.append(f"{pad}while (({expr_to_typescript(s.cond)}) !== 0) {{")
                 stmts(s.body, depth + 1)
                 lines.append(f"{pad}}}")
             elif isinstance(s, Return):
